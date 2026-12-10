@@ -68,11 +68,12 @@ class WikipediaSource(private val store: Store) {
 
     private fun parsePages(root: JSONObject, topicId: String): List<Fact> {
         val pages = root.optJSONObject("query")?.optJSONArray("pages") ?: return emptyList()
-        return (0 until pages.length())
+        val facts = (0 until pages.length())
             .mapNotNull { pages.optJSONObject(it) }
-            .sortedBy { it.optInt("index", 0) }
             .mapNotNull { p -> pageToFact(p, topicId) }
-            .shuffled()
+        // Reels are about the picture: keep every article with a photo, and at most two without.
+        val (withPhoto, without) = facts.partition { it.imageUrl != null }
+        return (withPhoto + without.take(2)).shuffled()
     }
 
     private fun pageToFact(p: JSONObject, topicId: String): Fact? {
