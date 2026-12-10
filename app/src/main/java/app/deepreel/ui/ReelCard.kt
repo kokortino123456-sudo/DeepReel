@@ -107,6 +107,7 @@ import app.deepreel.data.Origin
 import app.deepreel.data.Topics
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.size.Size
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -213,10 +214,10 @@ fun ReelCard(
         val textMax = (maxHeight - (if (framed) frameTop + frameHeight + 8.dp else frameTop)).coerceAtLeast(180.dp)
 
         // Backdrop: the topic's colours and icon, so a reel without a photo still looks intentional.
-        TopicBackdrop(fact.topic, Modifier.fillMaxSize())
+        TopicBackdrop(fact.topic, Modifier.fillMaxSize(), showIcon = !framed)
 
         if (url != null) {
-            val request = remember(url) { ImageRequest.Builder(context).data(url).crossfade(350).build() }
+            val request = remember(url) { ImageRequest.Builder(context).data(url).size(Size.ORIGINAL).crossfade(350).build() }
             if (framed && photo?.hasAlpha == false) {
                 // Opaque wide photo: a dimmed copy fills the screen behind the frame.
                 AsyncImage(
@@ -324,10 +325,10 @@ fun ReelCard(
                 ) { expanded = !expanded } else Modifier,
             )
             if (canExpand) {
-                // A real button, not a tiny inline word: 40dp high, announced as expanded or collapsed.
+                // A real button, not a tiny inline word: 44dp high, announced as expanded or collapsed.
                 Row(
                     Modifier
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 44.dp)
                         .clip(RoundedCornerShape(Radius.inner))
                         .clickable(role = Role.Button) { expanded = !expanded }
                         .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
@@ -425,7 +426,7 @@ fun ReelCard(
 
 /** Topic colours with soft rings and a big icon: what a reel looks like before (or without) a photo. */
 @Composable
-fun TopicBackdrop(topic: String, modifier: Modifier = Modifier) {
+fun TopicBackdrop(topic: String, modifier: Modifier = Modifier, showIcon: Boolean = true) {
     val look = topicLook(topic)
     Box(
         modifier
@@ -443,15 +444,17 @@ fun TopicBackdrop(topic: String, modifier: Modifier = Modifier) {
                 }
             },
     ) {
-        Icon(
-            look.icon,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.12f),
-            modifier = Modifier
-                .align(BiasAlignment(0f, -0.4f))
-                .fillMaxWidth(0.5f)
-                .aspectRatio(1f),
-        )
+        if (showIcon) {
+            Icon(
+                look.icon,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.12f),
+                modifier = Modifier
+                    .align(BiasAlignment(0f, -0.4f))
+                    .fillMaxWidth(0.5f)
+                    .aspectRatio(1f),
+            )
+        }
     }
 }
 

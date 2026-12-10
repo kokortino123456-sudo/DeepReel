@@ -24,22 +24,21 @@ def tap(x, y):
 
 
 if "--tab" in sys.argv:
+    # The three tabs share the bottom bar equally, so aim at the middle of the N-th third.
+    # (A selected tab is not always reported as clickable, so don't rely on that.)
     index = int(sys.argv[sys.argv.index("--tab") + 1])
-    nodes = [(n, bounds_of(n)) for n in ET.parse("/tmp/ui.xml").iter("node")]
-    screen_h = max((b[3] for _, b in nodes if b), default=0)
-    tabs = []
-    for n, b in nodes:
-        if b and n.get("clickable") == "true":
-            x1, y1, x2, y2 = b
-            if y1 > screen_h * 0.75 and 100 <= (y2 - y1) <= 300 and 200 <= (x2 - x1) <= 600:
-                tabs.append(b)
-    tabs.sort()
-    if index >= len(tabs):
-        print(f"tab {index} not found ({len(tabs)} candidates)")
-        sys.exit(1)
-    x1, y1, x2, y2 = tabs[index]
-    tap((x1 + x2) // 2, (y1 + y2) // 2)
-    print(f"tapped tab {index} at {(x1 + x2) // 2},{(y1 + y2) // 2}")
+    nodes = [b for b in (bounds_of(n) for n in ET.parse("/tmp/ui.xml").iter("node")) if b]
+    screen_w = max((b[2] for b in nodes), default=1080)
+    screen_h = max((b[3] for b in nodes), default=2400)
+    ys = sorted(
+        (b[1] + b[3]) // 2
+        for b in nodes
+        if b[1] > screen_h * 0.75 and 100 <= b[3] - b[1] <= 300 and screen_w * 0.25 <= b[2] - b[0] <= screen_w * 0.45
+    )
+    y = ys[len(ys) // 2] if ys else screen_h - 220
+    x = int(screen_w * (2 * index + 1) / 6)
+    tap(x, y)
+    print(f"tapped tab {index} at {x},{y}")
     sys.exit(0)
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
