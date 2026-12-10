@@ -26,6 +26,11 @@ jobs:
       - name: Check the fact library
         run: python3 tools/check_facts.py app/src/main/assets/facts.json
 
+      - name: Check the app's Wikipedia queries
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 tools/check_wikipedia.py
+
       - name: Build APK
         run: gradle assembleRelease --no-daemon --stacktrace
 
