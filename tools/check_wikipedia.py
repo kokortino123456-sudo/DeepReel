@@ -27,7 +27,7 @@ TOPICS = {
     "tech-mil": ("military-and-warfare", "technology|engineering|transportation"),
     "tech-it": ("computing|software", None),
     "tech-med": ("medicine-and-health", "technology|engineering"),
-    "tech-eng": ("engineering|transportation", None),
+    "tech-eng": ("engineering", None),
     "tech-other": ("technology", None),
 }
 
@@ -54,18 +54,29 @@ def batch(q, offset):
     return d.get("query", {}).get("pages", [])
 
 
+MIN_HITS = 30  # same rule as WikipediaSource.kt: a query with fewer hits is skipped for a wider one
+
 ok = 0
 for tid, (kw, also) in TOPICS.items():
-    base = f"articletopic:{kw}" + (f" articletopic:{also}" if also else "")
-    q = base + " incategory:Good_articles|Featured_articles"
+    narrow = f"articletopic:{kw}" + (f" articletopic:{also}" if also else "")
+    good = " incategory:Good_articles|Featured_articles"
+    wide = f"articletopic:{kw}"
+    queries = list(dict.fromkeys([narrow + good, narrow, wide + good, wide]))
     try:
-        total = count(q)
+        counts = []
+        q, total = queries[-1], 0
+        for i, cand in enumerate(queries):
+            n = count(cand)
+            counts.append(n)
+            if n >= MIN_HITS or (n > 0 and i == len(queries) - 1):
+                q, total = cand, n
+                break
         offset = random.randint(0, max(0, min(total, 10000) - 8)) if total else 0
         pages = batch(q, offset) if total else []
         with_img = sum(1 for p in pages if p.get("thumbnail"))
         with_text = sum(1 for p in pages if len(p.get("extract", "")) >= 80)
         sample = "; ".join(p["title"] for p in pages[:4]) or "-"
-        print(f"{tid:10} hits={total:6}  batch={len(pages)} text={with_text} photos={with_img}  e.g. {sample}")
+        print(f"{tid:10} query#{queries.index(q) + 1} hits={total:6} (tried {counts})  batch={len(pages)} text={with_text} photos={with_img}  e.g. {sample}")
         if total and pages:
             ok += 1
     except Exception as e:  # network trouble shouldn't fail the build

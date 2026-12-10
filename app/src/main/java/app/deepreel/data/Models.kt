@@ -99,7 +99,7 @@ object Topics {
         Topic("tech-mil", "Military tech", "military-and-warfare", TECH, and = "technology|engineering|transportation"),
         Topic("tech-it", "IT & software", "computing|software", TECH),
         Topic("tech-med", "Medical tech", "medicine-and-health", TECH, and = "technology|engineering"),
-        Topic("tech-eng", "Engineering & development", "engineering|transportation", TECH),
+        Topic("tech-eng", "Engineering & development", "engineering", TECH),
         Topic("tech-other", "Other tech", "technology", TECH),
     )
     private val byId = all.associateBy { it.id }

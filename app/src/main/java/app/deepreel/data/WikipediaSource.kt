@@ -34,9 +34,12 @@ class WikipediaSource(private val store: Store) {
     }
 
     private fun fetchTopic(topic: Topic): List<Fact> {
-        for (q in topic.queries()) {
+        val queries = topic.queries()
+        for ((i, q) in queries.withIndex()) {
             val total = hitCounts[q] ?: count(q).also { hitCounts[q] = it }
-            if (total <= 0) continue
+            // A narrow search with only a handful of hits would keep showing the same few
+            // articles, so widen instead (the last query takes whatever it finds).
+            if (total <= 0 || (total < MIN_HITS && i < queries.lastIndex)) continue
             // Wikipedia's search only lets you page through its first 10,000 hits.
             val last = minOf(total, 10_000) - BATCH
             val offset = if (last <= 0) 0 else Random.nextInt(last + 1)
@@ -154,6 +157,7 @@ class WikipediaSource(private val store: Store) {
 
     companion object {
         private const val BATCH = 8
+        private const val MIN_HITS = 30
         private const val API = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2"
         private const val REST = "https://en.wikipedia.org/api/rest_v1"
         private const val PAGE_PROPS = "&redirects=1&prop=extracts%7Cpageimages%7Cinfo" +
