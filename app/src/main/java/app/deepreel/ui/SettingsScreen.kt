@@ -1,0 +1,328 @@
+package app.deepreel.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import app.deepreel.AppViewModel
+import app.deepreel.data.Settings
+import app.deepreel.data.Topics
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(vm: AppViewModel) {
+    val s = vm.settings
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Bg)
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text("Settings", style = MaterialTheme.typography.headlineMedium, color = TextMain, modifier = Modifier.padding(start = 4.dp))
+
+        // ---------- Topics ----------
+        Section("Topics", "Pick what you want to see. Pick none to get a bit of everything.") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Topics.all.forEach { t ->
+                    val on = t.id in s.topics
+                    val look = topicLook(t.id)
+                    FilterChip(
+                        selected = on,
+                        onClick = { vm.updateSettings(s.copy(topics = if (on) s.topics - t.id else s.topics + t.id)) },
+                        label = { Text(t.label) },
+                        leadingIcon = { Icon(look.icon, null, modifier = Modifier.size(18.dp)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Surface2,
+                            labelColor = TextDim,
+                            iconColor = TextMuted,
+                            selectedContainerColor = Accent,
+                            selectedLabelColor = Ink,
+                            selectedLeadingIconColor = Ink,
+                        ),
+                        border = null,
+                    )
+                }
+            }
+        }
+
+        // ---------- Sources ----------
+        Section("Where facts come from", null) {
+            SwitchRow(
+                title = "Wikipedia",
+                body = "Live articles that Wikipedia's editors rated Good or Featured, with photos. Needs internet.",
+                checked = s.useWikipedia,
+                onChange = { vm.updateSettings(s.copy(useWikipedia = it)) },
+            )
+            Divider()
+            SwitchRow(
+                title = "Built-in library",
+                body = "${vm.librarySize} hand-picked facts that work offline. Used anyway when you have no internet.",
+                checked = s.useLibrary,
+                onChange = { vm.updateSettings(s.copy(useLibrary = it)) },
+            )
+            Divider()
+            SwitchRow(
+                title = "AI-written",
+                body = "Fresh facts from your own AI key. Every one is labelled and links to Wikipedia, because AI can make mistakes.",
+                checked = s.useAi,
+                onChange = { vm.updateSettings(s.copy(useAi = it)) },
+            )
+            if (s.useAi) {
+                Spacer(Modifier.height(8.dp))
+                AiKeyEditor(s, onSave = { vm.updateSettings(it) }, onOpen = { openUrl(context, it) })
+            }
+        }
+
+        // ---------- Voice ----------
+        Section("Voice", "Tap the speaker on a reel to have it read aloud. It stays on as you swipe, like sound on Reels.") {
+            Text(
+                "Speed  ${"%.1f".format(s.speechRate)}×",
+                style = MaterialTheme.typography.titleSmall,
+                color = TextMain,
+            )
+            Slider(
+                value = s.speechRate,
+                onValueChange = { vm.updateSettings(s.copy(speechRate = (it * 10).roundToInt() / 10f)) },
+                valueRange = 0.7f..1.5f,
+                steps = 7,
+            )
+            SwitchRow(
+                title = "Swipe on by itself",
+                body = "Move to the next reel when the voice finishes reading.",
+                checked = s.autoAdvance,
+                onChange = { vm.updateSettings(s.copy(autoAdvance = it)) },
+            )
+        }
+
+        // ---------- History ----------
+        Section("History", "DeepReel remembers which reels you've seen so it doesn't repeat them.") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { vm.forgetSeen() }) { Text("Forget what I've seen") }
+                OutlinedButton(onClick = { vm.rebuildFeed() }) { Text("Fresh feed") }
+            }
+        }
+
+        // ---------- About ----------
+        Section("About", null) {
+            val version = remember {
+                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+            }
+            Text("DeepReel $version", style = MaterialTheme.typography.titleSmall, color = TextMain)
+            Text(
+                "Wikipedia text and photos come from Wikipedia contributors under CC BY-SA and other free licences; " +
+                    "tap Source on a reel to see the article. Font: Barlow, SIL Open Font License.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+            )
+            Text(
+                "Source code on GitHub",
+                style = MaterialTheme.typography.labelLarge,
+                color = Accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { openUrl(context, "https://github.com/kokortino123456-sudo/DeepReel") }
+                    .padding(vertical = 6.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiKeyEditor(s: Settings, onSave: (Settings) -> Unit, onOpen: (String) -> Unit) {
+    val openRouter = s.provider == "openrouter"
+    var key by remember(s.provider) { mutableStateOf(if (openRouter) s.openRouterKey else s.geminiKey) }
+    var model by remember(s.provider) { mutableStateOf(if (openRouter) s.openRouterModel else s.geminiModel) }
+    var showKey by remember { mutableStateOf(false) }
+    val savedKey = if (openRouter) s.openRouterKey else s.geminiKey
+    val savedModel = if (openRouter) s.openRouterModel else s.geminiModel
+    val dirty = key.trim() != savedKey || model.trim() != savedModel
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.inner))
+            .background(Surface2)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf("gemini" to "Gemini", "openrouter" to "OpenRouter").forEachIndexed { i, (id, label) ->
+                SegmentedButton(
+                    selected = s.provider == id,
+                    onClick = { if (s.provider != id) onSave(s.copy(provider = id)) },
+                    shape = SegmentedButtonDefaults.itemShape(i, 2),
+                ) { Text(label) }
+            }
+        }
+        OutlinedTextField(
+            value = key,
+            onValueChange = { key = it },
+            label = { Text(if (openRouter) "OpenRouter API key" else "Gemini API key") },
+            singleLine = true,
+            visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            trailingIcon = {
+                IconButton(onClick = { showKey = !showKey }) {
+                    Icon(
+                        if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        contentDescription = if (showKey) "Hide key" else "Show key",
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = model,
+            onValueChange = { model = it },
+            label = { Text("Model") },
+            singleLine = true,
+            supportingText = {
+                Text(if (openRouter) "openrouter/free picks a free model for you." else "gemini-flash-latest is free and fast.")
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (openRouter) "Get a key at openrouter.ai" else "Get a free key at aistudio.google.com",
+                style = MaterialTheme.typography.labelLarge,
+                color = Accent,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable {
+                        onOpen(if (openRouter) "https://openrouter.ai/keys" else "https://aistudio.google.com/apikey")
+                    }
+                    .padding(vertical = 6.dp),
+            )
+            Button(
+                onClick = {
+                    onSave(
+                        if (openRouter) s.copy(openRouterKey = key.trim(), openRouterModel = model.trim().ifBlank { "openrouter/free" })
+                        else s.copy(geminiKey = key.trim(), geminiModel = model.trim().ifBlank { "gemini-flash-latest" })
+                    )
+                },
+                enabled = dirty,
+            ) {
+                if (!dirty && savedKey.isNotBlank()) {
+                    Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Saved")
+                } else {
+                    Text("Save")
+                }
+            }
+        }
+        if (savedKey.isBlank()) {
+            Text(
+                "No key yet, so the feed uses Wikipedia and the library for now.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, hint: String?, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(Radius.card)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Surface1)
+            .border(1.dp, BorderFlat, shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = TextMain)
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = TextDim)
+        Spacer(Modifier.height(2.dp))
+        content()
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.inner))
+            .clickable { onChange(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = TextMain)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = TextDim)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun Divider() {
+    Spacer(
+        Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Hairline)
+    )
+}
