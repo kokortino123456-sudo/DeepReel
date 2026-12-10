@@ -12,7 +12,7 @@ import java.net.URL
 /** One chat turn. role is "user" or "assistant". */
 data class AiMessage(val role: String, val text: String, val imageJpegB64: String? = null)
 
-/** Something that can answer a conversation: Gemini or OpenRouter. */
+/** Something that can answer a conversation: Gemini, OpenRouter or Claude. */
 interface AiClient {
     suspend fun complete(system: String?, messages: List<AiMessage>, json: Boolean, temperature: Double): String
 }
@@ -20,16 +20,21 @@ interface AiClient {
 object Ai {
     const val GEMINI = "gemini"
     const val OPENROUTER = "openrouter"
+    const val CLAUDE = "claude"
 
     /** The client for the provider chosen in Settings, or null when its key is missing. */
     fun client(s: Settings): AiClient? = when (s.provider) {
         OPENROUTER -> if (s.openRouterKey.isBlank()) null else OpenRouterClient(s.openRouterKey, s.openRouterModel)
+        CLAUDE -> if (s.claudeKey.isBlank()) null else ClaudeClient(s.claudeKey, s.claudeModel)
         else -> if (s.geminiKey.isBlank()) null else GeminiClient(s.geminiKey, s.geminiModel)
     }
 
     fun missingKeyMessage(s: Settings): String =
-        if (s.provider == OPENROUTER) "Add your OpenRouter API key in Settings first."
-        else "Add your Gemini API key in Settings first."
+        when (s.provider) {
+            OPENROUTER -> "Add your OpenRouter API key in Settings first."
+            CLAUDE -> "Add your Claude API key in Settings first."
+            else -> "Add your Gemini API key in Settings first."
+        }
 }
 
 class GeminiClient(private val key: String, private val model: String) : AiClient {

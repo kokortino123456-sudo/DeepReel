@@ -203,15 +203,58 @@ fun SettingsScreen(vm: AppViewModel) {
     }
 }
 
+/** What the key editor shows for each AI provider. */
+private class ProviderInfo(
+    val id: String,
+    val label: String,
+    val keyLabel: String,
+    val defaultModel: String,
+    val modelHint: String,
+    val linkText: String,
+    val linkUrl: String,
+    val note: String? = null,
+)
+
+private val PROVIDERS = listOf(
+    ProviderInfo(
+        id = "gemini",
+        label = "Gemini",
+        keyLabel = "Gemini API key",
+        defaultModel = "gemini-flash-latest",
+        modelHint = "gemini-flash-latest is free and fast.",
+        linkText = "Get a free key at aistudio.google.com",
+        linkUrl = "https://aistudio.google.com/apikey",
+    ),
+    ProviderInfo(
+        id = "openrouter",
+        label = "OpenRouter",
+        keyLabel = "OpenRouter API key",
+        defaultModel = "openrouter/free",
+        modelHint = "openrouter/free picks a free model for you.",
+        linkText = "Get a key at openrouter.ai",
+        linkUrl = "https://openrouter.ai/keys",
+    ),
+    ProviderInfo(
+        id = "claude",
+        label = "Claude",
+        keyLabel = "Claude API key (sk-ant-...)",
+        defaultModel = "claude-haiku-5-5",
+        modelHint = "claude-haiku-5-5 is the fastest and cheapest. claude-sonnet-5-5 writes a little better.",
+        linkText = "Get a key at platform.claude.com",
+        linkUrl = "https://platform.claude.com/settings/keys",
+        note = "An API key is separate from a Claude.ai subscription: it needs credit on an Anthropic Console account and is billed per use.",
+    ),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AiKeyEditor(s: Settings, onSave: (Settings) -> Unit, onOpen: (String) -> Unit) {
-    val openRouter = s.provider == "openrouter"
-    var key by remember(s.provider) { mutableStateOf(if (openRouter) s.openRouterKey else s.geminiKey) }
-    var model by remember(s.provider) { mutableStateOf(if (openRouter) s.openRouterModel else s.geminiModel) }
+    val info = PROVIDERS.firstOrNull { it.id == s.provider } ?: PROVIDERS.first()
+    val savedKey = s.keyFor(info.id)
+    val savedModel = s.modelFor(info.id)
+    var key by remember(info.id) { mutableStateOf(savedKey) }
+    var model by remember(info.id) { mutableStateOf(savedModel) }
     var showKey by remember { mutableStateOf(false) }
-    val savedKey = if (openRouter) s.openRouterKey else s.geminiKey
-    val savedModel = if (openRouter) s.openRouterModel else s.geminiModel
     val dirty = key.trim() != savedKey || model.trim() != savedModel
 
     Column(
@@ -223,18 +266,18 @@ private fun AiKeyEditor(s: Settings, onSave: (Settings) -> Unit, onOpen: (String
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("gemini" to "Gemini", "openrouter" to "OpenRouter").forEachIndexed { i, (id, label) ->
+            PROVIDERS.forEachIndexed { i, p ->
                 SegmentedButton(
-                    selected = s.provider == id,
-                    onClick = { if (s.provider != id) onSave(s.copy(provider = id)) },
-                    shape = SegmentedButtonDefaults.itemShape(i, 2),
-                ) { Text(label) }
+                    selected = s.provider == p.id,
+                    onClick = { if (s.provider != p.id) onSave(s.copy(provider = p.id)) },
+                    shape = SegmentedButtonDefaults.itemShape(i, PROVIDERS.size),
+                ) { Text(p.label, maxLines = 1) }
             }
         }
         OutlinedTextField(
             value = key,
             onValueChange = { key = it },
-            label = { Text(if (openRouter) "OpenRouter API key" else "Gemini API key") },
+            label = { Text(info.keyLabel) },
             singleLine = true,
             visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -253,31 +296,22 @@ private fun AiKeyEditor(s: Settings, onSave: (Settings) -> Unit, onOpen: (String
             onValueChange = { model = it },
             label = { Text("Model") },
             singleLine = true,
-            supportingText = {
-                Text(if (openRouter) "openrouter/free picks a free model for you." else "gemini-flash-latest is free and fast.")
-            },
+            supportingText = { Text(info.modelHint) },
             modifier = Modifier.fillMaxWidth(),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (openRouter) "Get a key at openrouter.ai" else "Get a free key at aistudio.google.com",
+                info.linkText,
                 style = MaterialTheme.typography.labelLarge,
                 color = Accent,
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable {
-                        onOpen(if (openRouter) "https://openrouter.ai/keys" else "https://aistudio.google.com/apikey")
-                    }
+                    .clickable { onOpen(info.linkUrl) }
                     .padding(vertical = 6.dp),
             )
             Button(
-                onClick = {
-                    onSave(
-                        if (openRouter) s.copy(openRouterKey = key.trim(), openRouterModel = model.trim().ifBlank { "openrouter/free" })
-                        else s.copy(geminiKey = key.trim(), geminiModel = model.trim().ifBlank { "gemini-flash-latest" })
-                    )
-                },
+                onClick = { onSave(s.withKey(info.id, key.trim(), model.trim().ifBlank { info.defaultModel })) },
                 enabled = dirty,
             ) {
                 if (!dirty && savedKey.isNotBlank()) {
@@ -289,13 +323,15 @@ private fun AiKeyEditor(s: Settings, onSave: (Settings) -> Unit, onOpen: (String
                 }
             }
         }
-        if (savedKey.isBlank()) {
-            Text(
-                "No key yet, so the feed uses Wikipedia and the library for now.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-            )
+        info.note?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = TextDim)
         }
+        Text(
+            if (savedKey.isBlank()) "No key yet, so the feed uses Wikipedia and the library for now."
+            else "Your key stays on this phone and is only sent to ${info.label}'s own servers.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextMuted,
+        )
     }
 }
 

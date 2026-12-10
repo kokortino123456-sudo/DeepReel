@@ -76,6 +76,11 @@ shot 13-settings-middle
 adb shell input swipe 540 1700 540 200 300
 sleep 1
 shot 14-settings-bottom
+# Pick Claude as the AI provider and look at its key editor.
+dump
+python3 tools/ui_tap.py "Claude" || true
+sleep 1
+shot 14b-settings-claude
 
 # Big system text: does the reel still fit?
 adb shell settings put system font_scale 1.5

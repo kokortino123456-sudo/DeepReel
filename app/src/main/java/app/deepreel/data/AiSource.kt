@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Facts written by an AI model on your own Gemini or OpenRouter key.
+ * Facts written by an AI model on your own Gemini, OpenRouter or Claude key.
  * Each one names the Wikipedia article that backs it up; DeepReel looks that article up
  * for a photo and a "check it" link. AI can still be wrong, so these cards are always labelled.
  */

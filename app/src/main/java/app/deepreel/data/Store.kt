@@ -25,6 +25,8 @@ class Store(context: Context) {
             geminiModel = prefs.getString("geminiModel", d.geminiModel) ?: d.geminiModel,
             openRouterKey = prefs.getString("openRouterKey", "") ?: "",
             openRouterModel = prefs.getString("openRouterModel", d.openRouterModel) ?: d.openRouterModel,
+            claudeKey = prefs.getString("claudeKey", "") ?: "",
+            claudeModel = prefs.getString("claudeModel", d.claudeModel) ?: d.claudeModel,
             speechRate = prefs.getFloat("speechRate", d.speechRate),
             autoAdvance = prefs.getBoolean("autoAdvance", d.autoAdvance),
         )
@@ -41,6 +43,8 @@ class Store(context: Context) {
             .putString("geminiModel", s.geminiModel.trim())
             .putString("openRouterKey", s.openRouterKey.trim())
             .putString("openRouterModel", s.openRouterModel.trim())
+            .putString("claudeKey", s.claudeKey.trim())
+            .putString("claudeModel", s.claudeModel.trim())
             .putFloat("speechRate", s.speechRate)
             .putBoolean("autoAdvance", s.autoAdvance)
             .apply()

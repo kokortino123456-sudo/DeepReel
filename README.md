@@ -26,7 +26,7 @@ Out of every 8 reels the feed aims for about 4 from Wikipedia, 2 AI-written and 
 
 - **Wikipedia (live).** Articles that Wikipedia's editors rated *Good* or *Featured*, filtered by your topics with Wikipedia's `articletopic:` search, at a random spot in the results. The article's opening becomes the reel, with its lead photo. When History is in your feed, "On this day" events are mixed in.
 - **Built-in library (offline).** 263 hand-picked facts in [`app/src/main/assets/facts.json`](app/src/main/assets/facts.json), across 10 topics. If you have no internet, the feed falls back to these so it never stalls. `tools/check_facts.py` checks the file on every build.
-- **AI-written (your key).** Facts written by Gemini or any OpenRouter model, on your own API key (Settings). Each AI fact names the Wikipedia article that backs it up, which DeepReel looks up for a photo and a **Check** link. AI cards are always labelled in amber, because AI can get things wrong.
+- **AI-written (your key).** Facts written by Gemini, Claude or any OpenRouter model, on your own API key (Settings). Each AI fact names the Wikipedia article that backs it up, which DeepReel looks up for a photo and a **Check** link. AI cards are always labelled in amber, because AI can get things wrong.
 
 Topics: Space, Nature & animals, History, Science, Earth & places, Human body, Food & drink, Technology, Art & culture, Math. Pick none to get all of them.
 

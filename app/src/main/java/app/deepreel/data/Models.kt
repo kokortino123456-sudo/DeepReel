@@ -99,9 +99,31 @@ data class Settings(
     val geminiModel: String = "gemini-flash-latest",
     val openRouterKey: String = "",
     val openRouterModel: String = "openrouter/free",
+    val claudeKey: String = "",
+    val claudeModel: String = "claude-haiku-5-5",
     val speechRate: Float = 1.0f,
     val autoAdvance: Boolean = false,
 ) {
-    val aiKey: String get() = if (provider == "openrouter") openRouterKey else geminiKey
+    /** The API key saved for a provider ("gemini", "openrouter" or "claude"). */
+    fun keyFor(p: String): String = when (p) {
+        "openrouter" -> openRouterKey
+        "claude" -> claudeKey
+        else -> geminiKey
+    }
+
+    fun modelFor(p: String): String = when (p) {
+        "openrouter" -> openRouterModel
+        "claude" -> claudeModel
+        else -> geminiModel
+    }
+
+    /** A copy with that provider's key and model replaced. */
+    fun withKey(p: String, key: String, model: String): Settings = when (p) {
+        "openrouter" -> copy(openRouterKey = key, openRouterModel = model)
+        "claude" -> copy(claudeKey = key, claudeModel = model)
+        else -> copy(geminiKey = key, geminiModel = model)
+    }
+
+    val aiKey: String get() = keyFor(provider)
     val aiReady: Boolean get() = useAi && aiKey.isNotBlank()
 }
