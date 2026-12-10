@@ -114,19 +114,19 @@ import kotlin.math.roundToInt
 private val textShadow = Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 1f), blurRadius = 8f)
 
 /** Backing for transparent diagrams (Wikipedia maths pictures are black lines on nothing). */
-private val FrameLight = Color(0xFFF1F3F6)
+internal val FrameLight = Color(0xFFF1F3F6)
 
 /** Pictures at least this wide are framed instead of cropped to fill the whole screen. */
-private const val FRAME_FROM_ASPECT = 0.85f
-private const val FRAME_MIN_RATIO = 1.23f
-private const val FRAME_MAX_RATIO = 2.2f
+internal const val FRAME_FROM_ASPECT = 0.85f
+internal const val FRAME_MIN_RATIO = 1.23f
+internal const val FRAME_MAX_RATIO = 2.2f
 
 /** Width and shape of a decoded picture, remembered so a reel doesn't change layout when it scrolls back in. */
-private class PhotoInfo(val aspect: Float, val hasAlpha: Boolean)
+internal class PhotoInfo(val aspect: Float, val hasAlpha: Boolean)
 
-private val photoInfoCache = LruCache<String, PhotoInfo>(96)
+internal val photoInfoCache = LruCache<String, PhotoInfo>(96)
 
-private fun photoInfoOf(d: Drawable): PhotoInfo {
+internal fun photoInfoOf(d: Drawable): PhotoInfo {
     val w = d.intrinsicWidth
     val h = d.intrinsicHeight
     val aspect = if (w > 0 && h > 0) w.toFloat() / h else 0.6f

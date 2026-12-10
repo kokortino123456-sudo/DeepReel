@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,7 @@ import app.deepreel.data.Fact
 import app.deepreel.data.Origin
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.size.Size
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
@@ -149,14 +151,47 @@ private fun SavedTile(fact: Fact, onClick: () -> Unit) {
             .border(1.dp, BorderFlat, shape)
             .clickable(onClick = onClick),
     ) {
-        TopicBackdrop(fact.topic, Modifier.fillMaxSize())
-        if (fact.imageUrl != null) {
-            AsyncImage(
-                model = ImageRequest.Builder(context).data(fact.imageUrl).crossfade(250).build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+        val url = fact.imageUrl
+        var photo by remember(fact.id) { mutableStateOf(url?.let { photoInfoCache.get(it) }) }
+        // Wide photos and diagrams sit whole in the upper part of the tile instead of being cropped to a sliver.
+        val framed = photo?.let { it.aspect >= FRAME_FROM_ASPECT } == true
+        TopicBackdrop(fact.topic, Modifier.fillMaxSize(), showIcon = !framed)
+        if (url != null) {
+            val request = remember(url) { ImageRequest.Builder(context).data(url).size(Size.ORIGINAL).crossfade(250).build() }
+            if (framed && photo?.hasAlpha == false) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().alpha(0.30f),
+                )
+            }
+            val inner = RoundedCornerShape(Radius.tiny)
+            Box(
+                if (framed) {
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(8.dp)
+                        .fillMaxWidth()
+                        .aspectRatio((photo?.aspect ?: 1.5f).coerceIn(FRAME_MIN_RATIO, FRAME_MAX_RATIO))
+                        .clip(inner)
+                        .background(if (photo?.hasAlpha == true) FrameLight else Color.Black.copy(alpha = 0.25f))
+                } else {
+                    Modifier.fillMaxSize()
+                },
+            ) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = if (framed) ContentScale.Fit else ContentScale.Crop,
+                    onSuccess = { state ->
+                        val info = photoInfoOf(state.result.drawable)
+                        photoInfoCache.put(url, info)
+                        photo = info
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         Box(
             Modifier

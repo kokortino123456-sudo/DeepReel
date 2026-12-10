@@ -74,8 +74,9 @@ fun SettingsScreen(vm: AppViewModel) {
         Modifier
             .fillMaxSize()
             .background(Bg)
-            .verticalScroll(rememberScrollState())
+            // Insets first: the page scrolls inside the area below the status bar, not underneath its clock.
             .windowInsetsPadding(WindowInsets.statusBars)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
