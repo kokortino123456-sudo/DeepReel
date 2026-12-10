@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import app.deepreel.ui.DeepReelApp
+import app.deepreel.ui.DeepReelRoot
 import app.deepreel.ui.DeepReelTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,8 +21,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             DeepReelTheme {
-                DeepReelApp(vm)
+                DeepReelRoot(vm)
             }
         }
+    }
+
+    override fun onStop() {
+        vm.flushHistory()
+        super.onStop()
     }
 }

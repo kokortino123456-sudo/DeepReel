@@ -23,6 +23,8 @@ adb install -r "$APK" || { echo "install failed"; exit 0; }
 adb shell getprop ro.product.model
 adb shell wm size
 launch
+sleep 1
+shot 00-loading
 
 # Wait for the first reel (its rail has a Share button), then let the photo fade in.
 wait_for "Share" 45 || echo "feed did not load in time"
@@ -33,11 +35,17 @@ for i in 2 3 4 5 6 7; do
   shot "0$i-feed"
 done
 
+# Expand the text of the current reel, if it has a "Read more".
+tap "Read more"
+shot 08-expanded
 # Save the current reel, then look at the Saved tab and open the reel from it.
 tap "Save"
-shot 08-saved-reel
-tap "Saved" --bottom
-shot 09-saved-tab
+shot 09-saved-reel
+dump
+cp /tmp/ui.xml "$OUT/ui-feed.xml" 2>/dev/null
+python3 tools/ui_tap.py --tab 1 || true
+sleep 2
+shot 10-saved-tab
 dump
 python3 - <<'EOF'
 # Tap the first tile of the saved grid (a clickable node in the grid area).
@@ -54,18 +62,20 @@ if best:
     subprocess.run(["adb", "shell", "input", "tap", str(best[0]), str(best[1])])
 EOF
 sleep 3
-shot 10-saved-viewer
+shot 11-saved-viewer
 adb shell input keyevent KEYCODE_BACK
 sleep 2
 
-tap "Settings" --bottom
-shot 11-settings
+dump
+python3 tools/ui_tap.py --tab 2 || true
+sleep 2
+shot 12-settings
 adb shell input swipe 540 1700 540 400 300
 sleep 1
-shot 12-settings-middle
+shot 13-settings-middle
 adb shell input swipe 540 1700 540 200 300
 sleep 1
-shot 13-settings-bottom
+shot 14-settings-bottom
 
 # Big system text: does the reel still fit?
 adb shell settings put system font_scale 1.5
@@ -73,7 +83,7 @@ adb shell am force-stop app.deepreel
 launch
 wait_for "Share" 45 || echo "feed did not load in time (big text)"
 sleep 4
-shot 14-feed-big-text
+shot 15-feed-big-text
 adb shell settings put system font_scale 1.0
 
 ls -la "$OUT"

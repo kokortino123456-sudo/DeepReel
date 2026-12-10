@@ -34,11 +34,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -61,15 +61,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 @Composable
 fun SavedScreen(vm: AppViewModel) {
     // Which saved reel is open full-screen; the list is frozen while you browse, so un-saving doesn't jump.
-    var openAt by rememberSaveable { mutableStateOf<Int?>(null) }
+    var openAt by remember { mutableStateOf<Int?>(null) }
     var frozen by remember { mutableStateOf<List<Fact>>(emptyList()) }
 
     val open = openAt
     if (open != null && frozen.isNotEmpty()) {
-        SavedViewer(vm, frozen, open, onClose = {
-            vm.pauseVoice()
-            openAt = null
-        })
+        SavedViewer(vm, frozen, open, onClose = { openAt = null })
         return
     }
 
@@ -184,7 +181,15 @@ private fun SavedTile(fact: Fact, onClick: () -> Unit) {
 @Composable
 private fun SavedViewer(vm: AppViewModel, list: List<Fact>, start: Int, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
+    // Leaving the viewer (back button, or another tab) stops the voice.
+    DisposableEffect(Unit) { onDispose { vm.pauseVoice() } }
     val pager = rememberPagerState(initialPage = start.coerceIn(0, list.lastIndex)) { list.size }
+    val startRequest = remember { vm.advanceRequest }
+    LaunchedEffect(vm.advanceRequest) {
+        if (vm.advanceRequest != startRequest && pager.currentPage < list.lastIndex) {
+            pager.animateScrollToPage(pager.currentPage + 1)
+        }
+    }
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.distinctUntilChanged().collect { i ->
             list.getOrNull(i)?.let { vm.onSavedShown(it) }

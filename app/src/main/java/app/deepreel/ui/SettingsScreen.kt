@@ -24,6 +24,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -42,6 +44,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +68,8 @@ import kotlin.math.roundToInt
 fun SettingsScreen(vm: AppViewModel) {
     val s = vm.settings
     val context = LocalContext.current
+    // A voice sample shouldn't keep talking after you leave this tab.
+    DisposableEffect(Unit) { onDispose { if (vm.narrator.speakingId == AppViewModel.PREVIEW_ID) vm.pauseVoice() } }
     Column(
         Modifier
             .fillMaxSize()
@@ -77,7 +82,7 @@ fun SettingsScreen(vm: AppViewModel) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium, color = TextMain, modifier = Modifier.padding(start = 4.dp))
 
         // ---------- Topics ----------
-        Section("Topics", "Pick what you want to see. Pick none to get a bit of everything.") {
+        Section("Topics", "Pick what you want to see, or none for a bit of everything. Your reels refresh when you go back to them.") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Topics.all.forEach { t ->
                     val on = t.id in s.topics
@@ -131,11 +136,24 @@ fun SettingsScreen(vm: AppViewModel) {
 
         // ---------- Voice ----------
         Section("Voice", "Tap the speaker on a reel to have it read aloud. It stays on as you swipe, like sound on Reels.") {
-            Text(
-                "Speed  ${"%.1f".format(s.speechRate)}×",
-                style = MaterialTheme.typography.titleSmall,
-                color = TextMain,
-            )
+            val previewing = vm.narrator.speakingId == AppViewModel.PREVIEW_ID
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Speed  ${"%.1f".format(s.speechRate)}×",
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    color = TextMain,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = { if (previewing) vm.pauseVoice() else vm.previewVoice() }) {
+                    Icon(
+                        if (previewing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (previewing) "Stop" else "Hear it")
+                }
+            }
             Slider(
                 value = s.speechRate,
                 onValueChange = { vm.updateSettings(s.copy(speechRate = (it * 10).roundToInt() / 10f)) },
@@ -154,7 +172,7 @@ fun SettingsScreen(vm: AppViewModel) {
         Section("History", "DeepReel remembers which reels you've seen so it doesn't repeat them.") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { vm.forgetSeen() }) { Text("Forget what I've seen") }
-                OutlinedButton(onClick = { vm.rebuildFeed() }) { Text("Fresh feed") }
+                OutlinedButton(onClick = { vm.freshFeedFromSettings() }) { Text("Fresh feed") }
             }
         }
 

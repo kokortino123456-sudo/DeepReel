@@ -107,36 +107,9 @@ class OpenRouterClient(private val key: String, private val model: String) : AiC
     }
 }
 
-data class OrModel(
-    val id: String,
-    val name: String,
-    val free: Boolean,
-    val vision: Boolean,
-    val contextLength: Int,
-)
-
 object OpenRouter {
     const val DEFAULT_MODEL = "openrouter/free"
     private const val BASE = "https://openrouter.ai/api/v1"
-
-    /** Public model list (no key needed). Sorted: free first, then by name. */
-    suspend fun listModels(): List<OrModel> = withContext(Dispatchers.IO) {
-        val (code, resp) = request("GET", "/models", null, null)
-        if (code !in 200..299) throw AiException("Couldn't load the model list (HTTP $code).")
-        val arr = try { JSONObject(resp).optJSONArray("data") } catch (e: Exception) { null }
-            ?: throw AiException("Couldn't read the model list.")
-        (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            val id = o.optString("id").ifBlank { return@mapNotNull null }
-            val pricing = o.optJSONObject("pricing")
-            val prompt = pricing?.optString("prompt", "")?.toDoubleOrNull()
-            val completion = pricing?.optString("completion", "")?.toDoubleOrNull()
-            val free = id.endsWith(":free") || (prompt == 0.0 && completion == 0.0)
-            val inputs = o.optJSONObject("architecture")?.optJSONArray("input_modalities")
-            val vision = inputs != null && (0 until inputs.length()).any { inputs.optString(it) == "image" }
-            OrModel(id, o.optString("name", id), free, vision, o.optInt("context_length", 0))
-        }.sortedWith(compareBy<OrModel>({ !it.free }, { it.name.lowercase() }))
-    }
 
     internal fun request(method: String, path: String, key: String?, body: String?): Pair<Int, String> {
         val conn = try {

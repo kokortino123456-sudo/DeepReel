@@ -1,6 +1,8 @@
 package app.deepreel.data
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONArray
 import java.io.File
 
@@ -53,23 +55,45 @@ class Store(context: Context) {
     @Synchronized
     fun isSeen(id: String) = id in seen
 
+    private val main = Handler(Looper.getMainLooper())
+    private val writeSeen = Runnable { persistSeen() }
+
     @Synchronized
     fun markSeen(id: String) {
         if (!seen.add(id)) return
         while (seen.size > MAX_SEEN) seen.remove(seen.first())
-        prefs.edit().putString("seen", seen.joinToString("\n")).apply()
+        // The list can hold thousands of ids, so write it once things go quiet, not on every swipe.
+        main.removeCallbacks(writeSeen)
+        main.postDelayed(writeSeen, 2_000)
     }
 
     @Synchronized
     fun forgetSeen(prefix: String? = null) {
         if (prefix == null) seen.clear() else seen.removeAll { it.startsWith(prefix) }
-        prefs.edit().putString("seen", seen.joinToString("\n")).apply()
+        persistSeen()
     }
 
     @Synchronized
     fun forgetIds(ids: Collection<String>) {
-        if (seen.removeAll(ids.toSet())) prefs.edit().putString("seen", seen.joinToString("\n")).apply()
+        if (seen.removeAll(ids.toSet())) persistSeen()
     }
+
+    /** Write any pending history now (called when the app goes to the background). */
+    fun flush() {
+        main.removeCallbacks(writeSeen)
+        persistSeen()
+    }
+
+    @Synchronized
+    private fun persistSeen() {
+        prefs.edit().putString("seen", seen.joinToString("\n")).apply()
+    }
+
+    // ---------- First-run hint ----------
+
+    var swipeHintSeen: Boolean
+        get() = prefs.getBoolean("swipeHintSeen", false)
+        set(v) { prefs.edit().putBoolean("swipeHintSeen", v).apply() }
 
     // ---------- Recent AI titles (fed back to the AI so it doesn't repeat itself) ----------
 

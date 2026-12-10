@@ -15,8 +15,8 @@ object Http {
     fun get(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 20_000
+            conn.connectTimeout = 8_000
+            conn.readTimeout = 12_000
             conn.setRequestProperty("User-Agent", USER_AGENT)
             conn.setRequestProperty("Api-User-Agent", USER_AGENT)
             conn.setRequestProperty("Accept", "application/json")

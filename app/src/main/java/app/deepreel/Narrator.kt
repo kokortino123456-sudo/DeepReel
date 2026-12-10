@@ -1,6 +1,9 @@
 package app.deepreel
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -11,9 +14,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Locale
 
-/** Reads reels aloud with the phone's own text-to-speech voice. */
+/**
+ * Reads reels aloud with the phone's own text-to-speech voice. It asks Android for audio focus
+ * while it talks, so music from other apps gets quieter instead of fighting the voice.
+ */
 class Narrator(context: Context) {
     private val main = Handler(Looper.getMainLooper())
+    private val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val speechAttrs = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+    private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(speechAttrs)
+        .setOnAudioFocusChangeListener({ change ->
+            // Another app took over for good (a call, a video): stop talking.
+            if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) stop()
+        }, main)
+        .build()
+    private val releaseFocus = Runnable { audio.abandonAudioFocusRequest(focusRequest) }
     private var ready = false
     private var pending: Triple<String, String, Float>? = null
     private var length = 1
@@ -62,6 +81,7 @@ class Narrator(context: Context) {
                     if (speakingId == utteranceId) {
                         progress = 1f
                         speakingId = null
+                        releaseFocusSoon()
                         onFinished?.invoke(utteranceId)
                     }
                 }
@@ -76,6 +96,7 @@ class Narrator(context: Context) {
                 main.post { if (speakingId == utteranceId) speakingId = null }
             }
         })
+        tts.setAudioAttributes(speechAttrs)
         ready = true
         available = true
         pending?.let { (id, text, rate) -> speak(id, text, rate) }
@@ -88,6 +109,8 @@ class Narrator(context: Context) {
             speakingId = id
             return
         }
+        main.removeCallbacks(releaseFocus)
+        audio.requestAudioFocus(focusRequest)
         tts.setSpeechRate(rate)
         length = text.length.coerceAtLeast(1)
         speakingId = id
@@ -100,10 +123,18 @@ class Narrator(context: Context) {
         speakingId = null
         progress = 0f
         if (ready) tts.stop()
+        releaseFocusSoon()
+    }
+
+    private fun releaseFocusSoon() {
+        main.removeCallbacks(releaseFocus)
+        main.postDelayed(releaseFocus, 1_500)
     }
 
     fun shutdown() {
         stop()
+        main.removeCallbacks(releaseFocus)
+        audio.abandonAudioFocusRequest(focusRequest)
         tts.shutdown()
     }
 }
