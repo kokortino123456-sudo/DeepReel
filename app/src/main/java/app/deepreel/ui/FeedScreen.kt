@@ -128,8 +128,15 @@ fun FeedScreen(vm: AppViewModel, onOpenSettings: () -> Unit) {
                     }
                 }
 
-                if (vm.showSwipeHint) {
-                    SwipeHint(pager, Modifier.align(Alignment.Center))
+                // Up in the top bar's free corner, so it never sits on the picture or the text.
+                if (vm.showSwipeHint && !vm.offline) {
+                    SwipeHint(
+                        pager,
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(top = 10.dp, end = 16.dp),
+                    )
                 }
             }
         }
@@ -197,7 +204,7 @@ private fun SwipeHint(pager: PagerState, modifier: Modifier = Modifier) {
                 tint = Accent,
                 modifier = Modifier.size(24.dp).graphicsLayer { translationY = if (reduceMotion) 0f else bob },
             )
-            Text("Swipe up for the next one", style = MaterialTheme.typography.labelLarge, color = Color.White)
+            Text("Swipe up", style = MaterialTheme.typography.labelLarge, color = Color.White)
         }
     }
 }
