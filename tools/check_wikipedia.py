@@ -13,17 +13,22 @@ import urllib.request
 
 UA = "DeepReel/1.0 (Android fact-reels app; https://github.com/kokortino123456-sudo/DeepReel) build-check"
 API = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2"
+# id -> (articletopic keywords, optional extra keywords the article must also have). Keep in step with Topics in Models.kt.
 TOPICS = {
-    "space": "space",
-    "nature": "biology",
-    "history": "history",
-    "science": "physics|chemistry",
-    "earth": "earth-and-environment|geographical",
-    "body": "medicine-and-health",
-    "food": "food-and-drink",
-    "tech": "technology|computing|engineering",
-    "culture": "visual-arts|architecture|music|literature",
-    "math": "mathematics",
+    "space": ("space", None),
+    "nature": ("biology", None),
+    "history": ("history", None),
+    "science": ("physics|chemistry", None),
+    "earth": ("earth-and-environment|geographical", None),
+    "body": ("medicine-and-health", None),
+    "food": ("food-and-drink", None),
+    "culture": ("visual-arts|architecture|music|literature", None),
+    "math": ("mathematics", None),
+    "tech-mil": ("military-and-warfare", "technology|engineering|transportation"),
+    "tech-it": ("computing|software", None),
+    "tech-med": ("medicine-and-health", "technology|engineering"),
+    "tech-eng": ("engineering|transportation", None),
+    "tech-other": ("technology", None),
 }
 
 
@@ -50,19 +55,21 @@ def batch(q, offset):
 
 
 ok = 0
-for tid, kw in TOPICS.items():
-    q = f"articletopic:{kw} incategory:Good_articles|Featured_articles"
+for tid, (kw, also) in TOPICS.items():
+    base = f"articletopic:{kw}" + (f" articletopic:{also}" if also else "")
+    q = base + " incategory:Good_articles|Featured_articles"
     try:
         total = count(q)
-        pages = batch(q, random.randint(0, max(0, min(total, 10000) - 8))) if total else []
+        offset = random.randint(0, max(0, min(total, 10000) - 8)) if total else 0
+        pages = batch(q, offset) if total else []
         with_img = sum(1 for p in pages if p.get("thumbnail"))
         with_text = sum(1 for p in pages if len(p.get("extract", "")) >= 80)
-        sample = pages[0]["title"] if pages else "-"
-        print(f"{tid:8} hits={total:6}  batch={len(pages)} text={with_text} photos={with_img}  e.g. {sample}")
+        sample = "; ".join(p["title"] for p in pages[:4]) or "-"
+        print(f"{tid:10} hits={total:6}  batch={len(pages)} text={with_text} photos={with_img}  e.g. {sample}")
         if total and pages:
             ok += 1
     except Exception as e:  # network trouble shouldn't fail the build
-        print(f"{tid:8} ERROR {e}")
+        print(f"{tid:10} ERROR {e}")
 
 try:
     d = get("https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/12/10")

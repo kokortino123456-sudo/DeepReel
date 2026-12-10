@@ -19,7 +19,7 @@ class Store(context: Context) {
             useWikipedia = prefs.getBoolean("useWikipedia", d.useWikipedia),
             useLibrary = prefs.getBoolean("useLibrary", d.useLibrary),
             useAi = prefs.getBoolean("useAi", d.useAi),
-            topics = prefs.getStringSet("topics", emptySet()).orEmpty().filter { Topics.isValid(it) }.toSet(),
+            topics = Topics.migrate(prefs.getStringSet("topics", emptySet()).orEmpty()),
             provider = prefs.getString("provider", d.provider) ?: d.provider,
             geminiKey = prefs.getString("geminiKey", "") ?: "",
             geminiModel = prefs.getString("geminiModel", d.geminiModel) ?: d.geminiModel,

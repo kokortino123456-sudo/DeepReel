@@ -53,6 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.deepreel.AppViewModel
 import app.deepreel.data.Settings
+import app.deepreel.data.Topic
 import app.deepreel.data.Topics
 import kotlin.math.roundToInt
 
@@ -84,26 +87,20 @@ fun SettingsScreen(vm: AppViewModel) {
 
         // ---------- Topics ----------
         Section("Topics", "Pick what you want to see, or none for a bit of everything. Your reels refresh when you go back to them.") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Topics.all.forEach { t ->
-                    val on = t.id in s.topics
-                    val look = topicLook(t.id)
-                    FilterChip(
-                        selected = on,
-                        onClick = { vm.updateSettings(s.copy(topics = if (on) s.topics - t.id else s.topics + t.id)) },
-                        label = { Text(t.label) },
-                        leadingIcon = { Icon(look.icon, null, modifier = Modifier.size(18.dp)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Surface2,
-                            labelColor = TextDim,
-                            iconColor = TextMuted,
-                            selectedContainerColor = Accent,
-                            selectedLabelColor = Ink,
-                            selectedLeadingIconColor = Ink,
-                        ),
-                        border = null,
-                    )
-                }
+            val toggle = { id: String, on: Boolean ->
+                vm.updateSettings(s.copy(topics = if (on) s.topics - id else s.topics + id))
+            }
+            TopicChips(Topics.all.filter { it.group == null }, s.topics, toggle)
+            // Technology has sections of its own, under a small heading.
+            Topics.groups.forEach { (name, sections) ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextDim,
+                    modifier = Modifier.semantics { heading() },
+                )
+                TopicChips(sections, s.topics, toggle)
             }
         }
 
@@ -332,6 +329,32 @@ private fun AiKeyEditor(s: Settings, onSave: (Settings) -> Unit, onOpen: (String
             style = MaterialTheme.typography.bodySmall,
             color = TextMuted,
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TopicChips(topics: List<Topic>, selected: Set<String>, onToggle: (String, Boolean) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        topics.forEach { t ->
+            val on = t.id in selected
+            val look = topicLook(t.id)
+            FilterChip(
+                selected = on,
+                onClick = { onToggle(t.id, on) },
+                label = { Text(t.label) },
+                leadingIcon = { Icon(look.icon, null, modifier = Modifier.size(18.dp)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = Surface2,
+                    labelColor = TextDim,
+                    iconColor = TextMuted,
+                    selectedContainerColor = Accent,
+                    selectedLabelColor = Ink,
+                    selectedLeadingIconColor = Ink,
+                ),
+                border = null,
+            )
+        }
     }
 }
 

@@ -3,13 +3,17 @@ package app.deepreel.ui
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Engineering
 import androidx.compose.material.icons.rounded.Functions
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +61,13 @@ fun topicLook(id: String): TopicLook = when (id) {
     "earth" -> TopicLook(Icons.Rounded.Public, Color(0xFF1B4A48), Color(0xFF051112))
     "body" -> TopicLook(Icons.Rounded.Favorite, Color(0xFF4D1428), Color(0xFF12050A))
     "food" -> TopicLook(Icons.Rounded.Restaurant, Color(0xFF4F340C), Color(0xFF130C03))
+    // Technology and its sections: one family of colours, each with its own icon.
     "tech" -> TopicLook(Icons.Rounded.Memory, Color(0xFF173844), Color(0xFF040E12))
+    "tech-it" -> TopicLook(Icons.Rounded.Memory, Color(0xFF173844), Color(0xFF040E12))
+    "tech-mil" -> TopicLook(Icons.Rounded.Shield, Color(0xFF2E3B1F), Color(0xFF090D06))
+    "tech-med" -> TopicLook(Icons.Rounded.MedicalServices, Color(0xFF0D4A5E), Color(0xFF03121A))
+    "tech-eng" -> TopicLook(Icons.Rounded.Engineering, Color(0xFF52281C), Color(0xFF110905))
+    "tech-other" -> TopicLook(Icons.Rounded.Lightbulb, Color(0xFF2A3340), Color(0xFF080A0D))
     "culture" -> TopicLook(Icons.Rounded.Palette, Color(0xFF3A1752), Color(0xFF0D0514))
     "math" -> TopicLook(Icons.Rounded.Functions, Color(0xFF2B2F4A), Color(0xFF08090F))
     else -> TopicLook(Icons.Rounded.Science, Color(0xFF1E2430), Color(0xFF07090C))

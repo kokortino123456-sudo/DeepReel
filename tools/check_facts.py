@@ -9,7 +9,8 @@ import json
 import sys
 from collections import Counter
 
-TOPICS = {"space", "nature", "history", "science", "earth", "body", "food", "tech", "culture", "math"}
+TOPICS = {"space", "nature", "history", "science", "earth", "body", "food", "culture", "math",
+          "tech-mil", "tech-it", "tech-med", "tech-eng", "tech-other"}
 
 path = sys.argv[1] if len(sys.argv) > 1 else "app/src/main/assets/facts.json"
 with open(path, encoding="utf-8") as f:

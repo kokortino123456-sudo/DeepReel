@@ -28,7 +28,7 @@ Out of every 8 reels the feed aims for about 4 from Wikipedia, 2 AI-written and 
 - **Built-in library (offline).** 263 hand-picked facts in [`app/src/main/assets/facts.json`](app/src/main/assets/facts.json), across 10 topics. If you have no internet, the feed falls back to these so it never stalls. `tools/check_facts.py` checks the file on every build.
 - **AI-written (your key).** Facts written by Gemini, Claude or any OpenRouter model, on your own API key (Settings). Each AI fact names the Wikipedia article that backs it up, which DeepReel looks up for a photo and a **Check** link. AI cards are always labelled in amber, because AI can get things wrong.
 
-Topics: Space, Nature & animals, History, Science, Earth & places, Human body, Food & drink, Technology, Art & culture, Math. Pick none to get all of them.
+Topics: Space, Nature & animals, History, Science, Earth & places, Human body, Food & drink, Art & culture, Math, and Technology split into Military tech, IT & software, Medical tech, Engineering & development and Other tech. Pick none to get all of them.
 
 ## Building
 

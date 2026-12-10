@@ -34,11 +34,7 @@ class WikipediaSource(private val store: Store) {
     }
 
     private fun fetchTopic(topic: Topic): List<Fact> {
-        val queries = listOf(
-            "articletopic:${topic.wiki} incategory:Good_articles|Featured_articles",
-            "articletopic:${topic.wiki}",
-        )
-        for (q in queries) {
+        for (q in topic.queries()) {
             val total = hitCounts[q] ?: count(q).also { hitCounts[q] = it }
             if (total <= 0) continue
             // Wikipedia's search only lets you page through its first 10,000 hits.
