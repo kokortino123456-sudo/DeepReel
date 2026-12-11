@@ -22,7 +22,7 @@ object WikiImages {
     /** Finds each named article (following redirects). Titles with no article are left out. */
     fun lookUp(titles: List<String>): Map<String, WikiPage> {
         val wanted = titles.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        val todo = wanted.filter { it !in cache }.take(50)
+        val todo = wanted.filter { !cache.containsKey(it) }.take(50)
         if (todo.isNotEmpty()) {
             val url = "$API&redirects=1$PHOTO&titles=" + Http.enc(todo.joinToString("|"))
             val q = JSONObject(Http.get(url)).optJSONObject("query")
