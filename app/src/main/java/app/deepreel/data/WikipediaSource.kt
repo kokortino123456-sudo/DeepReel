@@ -115,6 +115,7 @@ class WikipediaSource(private val store: Store) {
             if (!text.endsWith('.') && !text.endsWith('!') && !text.endsWith('?')) text += "."
             text = text.replaceFirstChar { it.uppercase() }
             val id = "otd:$mm$dd:$year:${text.hashCode()}"
+            val (shortText, moreText) = TextTidy.shorten(text)
             if (store.isSeen(id)) return@mapNotNull null
             val pages = e.optJSONArray("pages") ?: JSONArray()
             val pageList = (0 until pages.length()).mapNotNull { pages.optJSONObject(it) }
@@ -123,7 +124,8 @@ class WikipediaSource(private val store: Store) {
             Fact(
                 id = id,
                 title = if (year < 0) "${-year} BC" else year.toString(),
-                text = text,
+                text = shortText,
+                more = moreText,
                 topic = "history",
                 origin = Origin.WIKIPEDIA,
                 imageUrl = bestImage(withImage),
@@ -179,7 +181,8 @@ object TextTidy {
     fun clean(raw: String): String {
         var s = raw.replace(Regex("\\s+"), " ").trim()
         s = parens.replace(s) { m -> if (noise.containsMatchIn(m.value) || m.value.length > 90) "" else m.value }
-        s = s.replace(Regex("\\s+([,.;:!?])"), "$1")
+        s = s.replace(Regex("\\(\\s*\\)"), "")   // what's left when a pronunciation was removed: "carborundum ()"
+            .replace(Regex("\\s+([,.;:!?])"), "$1")
             .replace(Regex(",\\s*,"), ",")
             .replace(Regex("\\s{2,}"), " ")
             .trim()
