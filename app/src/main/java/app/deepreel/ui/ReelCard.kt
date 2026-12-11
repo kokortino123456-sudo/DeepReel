@@ -314,7 +314,11 @@ fun ReelCard(
             Text(
                 body,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 17.sp, lineHeight = 25.sp, shadow = textShadow, lineBreak = LineBreak.Paragraph,
+                    // Short facts get bigger type; the long "Read more" text stays compact.
+                    fontSize = if (body.length <= 120) 20.sp else 17.sp,
+                    lineHeight = if (body.length <= 120) 28.sp else 25.sp,
+                    shadow = textShadow,
+                    lineBreak = LineBreak.Paragraph,
                 ),
                 color = TextMain,
                 maxLines = if (expanded) Int.MAX_VALUE else 8,

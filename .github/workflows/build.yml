@@ -31,6 +31,11 @@ jobs:
         timeout-minutes: 3
         run: python3 tools/check_wikipedia.py
 
+      - name: Check every library fact has a picture on Wikipedia
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 tools/check_images.py app/src/main/assets/facts.json
+
       - name: Build APK
         run: gradle assembleRelease --no-daemon --stacktrace
 

@@ -23,10 +23,10 @@ class AiSource(private val store: Store) {
             append("Write $count new facts. Spread them across these topics: ")
             append(topics.joinToString(", ") { "${it.label} (${it.id})" })
             append(".\nEach fact needs:\n")
-            append("- \"title\": a hook of at most 8 words\n")
-            append("- \"fact\": 1 to 3 sentences, at most 55 words, that explain it\n")
+            append("- \"title\": a hook of at most 6 words\n")
+            append("- \"fact\": ONE short sentence, at most 18 words\n")
             append("- \"topic\": one of ${ids.joinToString(", ")}\n")
-            append("- \"wikipedia\": the exact title of the English Wikipedia article that best backs it up\n")
+            append("- \"wikipedia\": the exact title of the English Wikipedia article that best backs it up and is likely to have a photo at the top\n")
             if (recent.isNotEmpty()) {
                 append("Don't repeat or closely rephrase any of these earlier facts: ")
                 append(recent.joinToString("; "))
@@ -49,21 +49,27 @@ class AiSource(private val store: Store) {
         store.addAiTitles(drafts.map { it.title })
 
         val pages = withContext(Dispatchers.IO) {
-            runCatching { lookUp(drafts.mapNotNull { it.wiki }) }.getOrDefault(emptyMap())
+            runCatching { WikiImages.lookUp(drafts.mapNotNull { it.wiki }) }.getOrDefault(emptyMap())
         }
-        return drafts.mapNotNull { d ->
-            val id = "ai:" + d.title.lowercase().filter { it.isLetterOrDigit() }.take(60)
-            if (store.isSeen(id)) return@mapNotNull null
-            val page = d.wiki?.let { pages[it] }
-            Fact(
-                id = id,
-                title = d.title,
-                text = d.text,
-                topic = d.topic,
-                origin = Origin.AI,
-                imageUrl = page?.image,
-                url = page?.url,
-            )
+        return withContext(Dispatchers.IO) {
+            drafts.mapNotNull { d ->
+                val id = "ai:" + d.title.lowercase().filter { it.isLetterOrDigit() }.take(60)
+                if (store.isSeen(id)) return@mapNotNull null
+                val page = d.wiki?.let { pages[it] }
+                // Every reel gets a picture: the named article's photo, else a search on the title.
+                WikiImages.attach(
+                    Fact(
+                        id = id,
+                        title = d.title,
+                        text = d.text,
+                        topic = d.topic,
+                        origin = Origin.AI,
+                        imageUrl = page?.image,
+                        url = page?.url,
+                        wiki = d.wiki,
+                    )
+                )
+            }
         }
     }
 
@@ -80,38 +86,6 @@ class AiSource(private val store: Store) {
         }
     }
 
-    private data class Page(val image: String?, val url: String?)
-
-    /** Finds each named article (following redirects) and returns its photo and link. */
-    private fun lookUp(titles: List<String>): Map<String, Page> {
-        if (titles.isEmpty()) return emptyMap()
-        val url = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1" +
-            "&prop=pageimages%7Cinfo&piprop=thumbnail&pithumbsize=1280&inprop=url&titles=" +
-            Http.enc(titles.distinct().take(50).joinToString("|"))
-        val q = JSONObject(Http.get(url)).optJSONObject("query") ?: return emptyMap()
-        fun map(key: String): Map<String, String> {
-            val a = q.optJSONArray(key) ?: return emptyMap()
-            return (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-                .associate { it.optString("from") to it.optString("to") }
-        }
-        val normalized = map("normalized")
-        val redirects = map("redirects")
-        val pages = q.optJSONArray("pages") ?: JSONArray()
-        val byTitle = (0 until pages.length()).mapNotNull { pages.optJSONObject(it) }
-            .filter { !it.optBoolean("missing", false) && !it.optBoolean("invalid", false) }
-            .associateBy { it.optString("title") }
-        return titles.mapNotNull { t ->
-            var x = t
-            normalized[x]?.let { x = it }
-            redirects[x]?.let { x = it }
-            val p = byTitle[x] ?: return@mapNotNull null
-            t to Page(
-                image = p.optJSONObject("thumbnail")?.optString("source")?.ifBlank { null },
-                url = p.optString("fullurl").ifBlank { null },
-            )
-        }.toMap()
-    }
-
     companion object {
         private val SYSTEM = """
             You write facts for DeepReel, a vertical swipe feed like Reels, but for learning things.
@@ -119,7 +93,7 @@ class AiSource(private val store: Store) {
             - Every fact must be true, well established and checkable on English Wikipedia. If you're not sure, leave it out.
             - Never invent numbers, quotes, studies or records. Round honestly with "about" or "roughly".
             - Skip popular myths (goldfish memory, the Great Wall seen from space, Napoleon being short, using 10% of the brain) unless the fact is that it's a myth.
-            - Surprising and specific beats generic trivia. Explain the why in plain words.
+            - Surprising and specific beats generic trivia. Keep it very short: one plain sentence.
             - Plain text only: no emoji, hashtags, markdown or exclamation marks.
             - Suitable for all ages.
         """.trimIndent()

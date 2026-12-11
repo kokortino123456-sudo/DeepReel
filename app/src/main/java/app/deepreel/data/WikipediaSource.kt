@@ -70,9 +70,8 @@ class WikipediaSource(private val store: Store) {
         val facts = (0 until pages.length())
             .mapNotNull { pages.optJSONObject(it) }
             .mapNotNull { p -> pageToFact(p, topicId) }
-        // Reels are about the picture: keep every article with a photo, and at most two without.
-        val (withPhoto, without) = facts.partition { it.imageUrl != null }
-        return (withPhoto + without.take(2)).shuffled()
+        // Reels are about the picture: only articles with a photo make it.
+        return facts.filter { it.imageUrl != null }.shuffled()
     }
 
     private fun pageToFact(p: JSONObject, topicId: String): Fact? {
@@ -119,7 +118,7 @@ class WikipediaSource(private val store: Store) {
             if (store.isSeen(id)) return@mapNotNull null
             val pages = e.optJSONArray("pages") ?: JSONArray()
             val pageList = (0 until pages.length()).mapNotNull { pages.optJSONObject(it) }
-            val withImage = pageList.firstOrNull { it.optJSONObject("thumbnail") != null }
+            val withImage = pageList.firstOrNull { it.optJSONObject("thumbnail") != null } ?: return@mapNotNull null
             val main = pageList.firstOrNull()
             Fact(
                 id = id,
@@ -127,7 +126,7 @@ class WikipediaSource(private val store: Store) {
                 text = text,
                 topic = "history",
                 origin = Origin.WIKIPEDIA,
-                imageUrl = withImage?.let { bestImage(it) },
+                imageUrl = bestImage(withImage),
                 url = main?.optJSONObject("content_urls")?.optJSONObject("mobile")?.optString("page")?.ifBlank { null }
                     ?: main?.optString("title")?.ifBlank { null }?.let { articleUrl(it) },
                 kicker = "On this day · $dayName",
@@ -196,18 +195,14 @@ object TextTidy {
         return out.filter { it.isNotBlank() }
     }
 
-    /** A short version for the card (about 2 sentences) and the full version for "more", if longer. */
-    fun shorten(s: String, max: Int = 330): Pair<String, String?> {
+    /** One short line for the card (about 150 characters) and the full opening for "more", if longer. */
+    fun shorten(s: String, max: Int = 150): Pair<String, String?> {
         val parts = sentences(s)
-        val sb = StringBuilder()
-        for (p in parts) {
-            if (sb.isNotEmpty() && sb.length + 1 + p.length > max) break
-            if (sb.isNotEmpty()) sb.append(' ')
-            sb.append(p)
-        }
-        var short = sb.toString()
-        if (short.length > max + 60) {
-            val cut = short.lastIndexOf(' ', max - 10).takeIf { it > 80 } ?: max
+        var short = parts.firstOrNull() ?: s
+        // A very short first sentence has room for the next one.
+        if (short.length < 70 && parts.size > 1 && short.length + 1 + parts[1].length <= max) short += " " + parts[1]
+        if (short.length > max + 30) {
+            val cut = short.lastIndexOf(' ', max - 10).takeIf { it > 60 } ?: max
             short = short.substring(0, cut).trimEnd(',', ';', ':', ' ') + "…"
         }
         val more = s.takeIf { it.length > short.length + 20 }

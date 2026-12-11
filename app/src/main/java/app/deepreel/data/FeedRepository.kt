@@ -103,7 +103,7 @@ class FeedRepository(
                     }
                     if (fact == null && (s.useWikipedia || s.aiReady)) {
                         // Nothing online answered: keep the feed going with built-in facts.
-                        fact = library.fetch(topics, 1, taken).firstOrNull()
+                        fact = library.fetch(topics, 1, taken).firstOrNull()?.let(WikiImages::attach)
                         if (fact != null) offline = true
                     }
                     if (fact == null) break
@@ -118,7 +118,7 @@ class FeedRepository(
     private fun take(src: Src, s: Settings, topics: List<Topic>, taken: Set<String>): Fact? {
         val now = System.currentTimeMillis()
         return when (src) {
-            Src.LIB -> if (!s.useLibrary) null else library.fetch(topics, 1, taken).firstOrNull()
+            Src.LIB -> if (!s.useLibrary) null else library.fetch(topics, 1, taken).firstOrNull()?.let(WikiImages::attach)
             Src.WIKI -> {
                 if (!s.useWikipedia || now < wikiDownUntil) return null
                 popWiki(taken) ?: run {

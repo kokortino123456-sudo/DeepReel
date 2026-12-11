@@ -18,6 +18,7 @@ class LibrarySource(context: Context, private val store: Store) {
                 text = o.optString("f"),
                 topic = o.optString("c", "science"),
                 origin = Origin.LIBRARY,
+                wiki = o.optString("w").ifBlank { null },
             )
         }
     }

@@ -24,6 +24,8 @@ data class Fact(
     val url: String? = null,
     /** Small line above the title, e.g. "On this day · 1969". */
     val kicker: String? = null,
+    /** Title of the Wikipedia article whose photo goes with this fact (not saved: the photo URL is). */
+    val wiki: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
